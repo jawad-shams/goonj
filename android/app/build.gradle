@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// GitHub Actions numbers every build; that number becomes the app version,
+// so each new APK installs over the previous one.
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'app.goonj'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.goonj'
+        // Android 10 is the first version that lets an app capture what other apps play.
+        minSdk 29
+        targetSdk 34
+        versionCode buildNumber
+        versionName "0.1.${buildNumber}"
+    }
+
+    signingConfigs {
+        // A fixed key kept in the repo, so every build carries the same signature
+        // and updates install over the old app without uninstalling first.
+        shared {
+            storeFile file('goonj-release.jks')
+            storePassword 'goonj-audio'
+            keyAlias 'goonj'
+            keyPassword 'goonj-audio'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+        debug {
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

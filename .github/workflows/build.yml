@@ -1,0 +1,117 @@
+name: Build Goonj
+
+# Every push to main tests and builds both apps and publishes them as the "latest" release:
+# Goonj-Mac.zip (universal Mac app) and Goonj.apk (Android).
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test and build Goonj.app
+        working-directory: mac
+        run: |
+          set -o pipefail
+          { sw_vers; xcodebuild -version; swift --version; } 2>&1 | tee build.log
+          swift test 2>&1 | tee -a build.log
+          scripts/build_app.sh "0.1.${{ github.run_number }}" 2>&1 | tee -a build.log
+
+      - name: Upload Goonj-Mac.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Goonj-Mac
+          path: mac/dist/Goonj-Mac.zip
+          if-no-files-found: error
+
+      # The log goes to the ci-mac branch so a build can be checked with nothing but git.
+      - name: Copy the log to the ci-mac branch
+        if: always()
+        run: |
+          rm -rf /tmp/ci && mkdir -p /tmp/ci && cd /tmp/ci
+          cp "$GITHUB_WORKSPACE/mac/build.log" . 2>/dev/null || true
+          echo "run ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}, status ${{ job.status }}" > status.txt
+          git init -q -b ci-mac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Mac build log, run ${GITHUB_RUN_NUMBER}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-mac
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test and build Goonj.apk
+        working-directory: android
+        run: |
+          export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee build.log
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/Goonj.apk
+
+      - name: Upload Goonj.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Goonj-Android
+          path: android/out/Goonj.apk
+          if-no-files-found: error
+
+      - name: Copy the log to the ci-android branch
+        if: always()
+        run: |
+          rm -rf /tmp/ci && mkdir -p /tmp/ci && cd /tmp/ci
+          cp "$GITHUB_WORKSPACE/android/build.log" . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE/android/app/build/test-results" . 2>/dev/null || true
+          echo "run ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}, status ${{ job.status }}" > status.txt
+          git init -q -b ci-android
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Android build log, run ${GITHUB_RUN_NUMBER}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-android
+
+  release:
+    needs: [mac, android]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish as the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -R dist
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create latest \
+            dist/Goonj-Mac/Goonj-Mac.zip dist/Goonj-Android/Goonj.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Goonj (latest build ${{ github.run_number }})" \
+            --prerelease \
+            --notes "Build ${{ github.run_number }} from ${GITHUB_SHA::7}.
+
+          Mac: download Goonj-Mac.zip, unzip it and move Goonj to Applications. The first time, open it, then go to System Settings → Privacy & Security and click Open Anyway. Allow Local Network access when asked.
+
+          Phone: open this page on the phone, download Goonj.apk and install it. Updates install over the old app."
