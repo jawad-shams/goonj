@@ -89,9 +89,10 @@ jobs:
           git commit -q -m "Android build log, run ${GITHUB_RUN_NUMBER}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-android
 
+  # Publishes whatever built, so a busy Mac runner never holds back the phone app (or the reverse).
   release:
     needs: [mac, android]
-    if: github.ref == 'refs/heads/main'
+    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.mac.result == 'success' || needs.android.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -103,9 +104,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -R dist
+          files=""
+          for f in dist/Goonj-Mac/Goonj-Mac.zip dist/Goonj-Android/Goonj.apk; do
+            [ -f "$f" ] && files="$files $f"
+          done
           gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create latest \
-            dist/Goonj-Mac/Goonj-Mac.zip dist/Goonj-Android/Goonj.apk \
+          gh release create latest $files \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Goonj (latest build ${{ github.run_number }})" \
