@@ -1,0 +1,215 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+Xcode 16.4
+Build version 16F6
+swift-driver version: 1.120.5 Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+Target: arm64-apple-macosx15.0
+Building for debugging...
+[0/12] /Users/runner/work/goonj/goonj/mac/.build/arm64-apple-macosx/debug/GoonjPackageTests.derived/runner.swift
+[1/12] Write sources
+[5/12] Write Goonj-entitlement.plist
+[6/12] Write swift-version--79AA4F9932D1E87A.txt
+[8/15] Emitting module GoonjCore
+[9/15] Compiling GoonjCore Protocol.swift
+[10/15] Compiling GoonjCore JitterBuffer.swift
+[11/16] Compiling GoonjCore SessionRules.swift
+[12/25] Emitting module Goonj
+[13/27] Compiling Goonj PairingStore.swift
+[14/27] Compiling Goonj Receiver.swift
+[15/27] Compiling Goonj MenuView.swift
+[16/27] Compiling Goonj NetworkInfo.swift
+[17/27] Compiling Goonj AppModel.swift
+[18/27] Compiling Goonj AudioPlayer.swift
+[19/27] Compiling Goonj GoonjApp.swift
+[19/27] Write Objects.LinkFileList
+[20/27] Linking Goonj
+[21/27] Applying Goonj
+[23/27] Compiling GoonjCoreTests JitterBufferTests.swift
+[24/27] Compiling GoonjCoreTests ProtocolTests.swift
+[25/27] Emitting module GoonjCoreTests
+[26/28] Compiling GoonjCoreTests SessionRulesTests.swift
+[27/30] Compiling GoonjPackageTests runner.swift
+[28/30] Emitting module GoonjPackageTests
+[28/30] Write Objects.LinkFileList
+[29/30] Linking GoonjPackageTests
+Build complete! (33.64s)
+Test Suite 'All tests' started at 2026-12-18 10:50:19.366.
+Test Suite 'GoonjPackageTests.xctest' started at 2026-12-18 10:50:19.371.
+Test Suite 'JitterBufferTests' started at 2026-12-18 10:50:19.371.
+Test Case '-[GoonjCoreTests.JitterBufferTests testABigBurstOfOldAudioSkipsAhead]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testABigBurstOfOldAudioSkipsAhead]' passed (0.697 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testALongOutageStartsFresh]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testALongOutageStartsFresh]' passed (0.543 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testBackupCopyCoversASingleLostPacket]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testBackupCopyCoversASingleLostPacket]' passed (0.363 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testFastPhoneClockDoesNotMakeTheDelayCreep]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testFastPhoneClockDoesNotMakeTheDelayCreep]' passed (9.006 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testLateAudioRaisesTheBalancedTarget]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testLateAudioRaisesTheBalancedTarget]' passed (0.959 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testLowestModeHoldsAShortBuffer]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testLowestModeHoldsAShortBuffer]' passed (0.674 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testOutOfOrderPacketsLandInPlace]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testOutOfOrderPacketsLandInPlace]' passed (0.314 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testResetEmptiesTheBuffer]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testResetEmptiesTheBuffer]' passed (0.127 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testSlowPhoneClockDoesNotRunDry]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testSlowPhoneClockDoesNotRunDry]' passed (8.293 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testSteadyStreamPlaysEveryFrameExactly]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testSteadyStreamPlaysEveryFrameExactly]' passed (0.311 seconds).
+Test Case '-[GoonjCoreTests.JitterBufferTests testTwoLostPacketsInARowAreFadedThenPlayResumes]' started.
+Test Case '-[GoonjCoreTests.JitterBufferTests testTwoLostPacketsInARowAreFadedThenPlayResumes]' passed (0.274 seconds).
+Test Suite 'JitterBufferTests' passed at 2026-12-18 10:50:40.935.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 21.562 (21.563) seconds
+Test Suite 'ProtocolTests' started at 2026-12-18 10:50:40.935.
+Test Case '-[GoonjCoreTests.ProtocolTests testEncodesWhatTheMacSends]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testEncodesWhatTheMacSends]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testNamesAreCutWithoutSplittingCharacters]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testNamesAreCutWithoutSplittingCharacters]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesAudioAndFindsTheSamples]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesAudioAndFindsTheSamples]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesFromADataSlice]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesFromADataSlice]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesHelloFromThePhone]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesHelloFromThePhone]' passed (0.001 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesPong]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testParsesPong]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testRejectsAudioShorterThanItsHeaderSays]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testRejectsAudioShorterThanItsHeaderSays]' passed (0.001 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testRejectsJunk]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testRejectsJunk]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.ProtocolTests testRoundTripsEveryMessage]' started.
+Test Case '-[GoonjCoreTests.ProtocolTests testRoundTripsEveryMessage]' passed (0.000 seconds).
+Test Suite 'ProtocolTests' passed at 2026-12-18 10:50:40.939.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'SessionRulesTests' started at 2026-12-18 10:50:40.939.
+Test Case '-[GoonjCoreTests.SessionRulesTests testANewSampleRateStartsOver]' started.
+Test Case '-[GoonjCoreTests.SessionRulesTests testANewSampleRateStartsOver]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.SessionRulesTests testAnotherPhoneStartsANewSession]' started.
+Test Case '-[GoonjCoreTests.SessionRulesTests testAnotherPhoneStartsANewSession]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.SessionRulesTests testAPairingCheckNeverTouchesTheSession]' started.
+Test Case '-[GoonjCoreTests.SessionRulesTests testAPairingCheckNeverTouchesTheSession]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.SessionRulesTests testNothingToResumeWithoutASession]' started.
+Test Case '-[GoonjCoreTests.SessionRulesTests testNothingToResumeWithoutASession]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.SessionRulesTests testThePhoneIsGoneOnlyAfterFifteenSecondsOfSilence]' started.
+Test Case '-[GoonjCoreTests.SessionRulesTests testThePhoneIsGoneOnlyAfterFifteenSecondsOfSilence]' passed (0.000 seconds).
+Test Case '-[GoonjCoreTests.SessionRulesTests testTheSamePhoneSayingHelloAgainResumesItsSession]' started.
+Test Case '-[GoonjCoreTests.SessionRulesTests testTheSamePhoneSayingHelloAgainResumesItsSession]' passed (0.000 seconds).
+Test Suite 'SessionRulesTests' passed at 2026-12-18 10:50:40.940.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'GoonjPackageTests.xctest' passed at 2026-12-18 10:50:40.940.
+	 Executed 26 tests, with 0 failures (0 unexpected) in 21.566 (21.568) seconds
+Test Suite 'All tests' passed at 2026-12-18 10:50:40.940.
+	 Executed 26 tests, with 0 failures (0 unexpected) in 21.566 (21.574) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.
+==> Building release binary (universal)
+0%: Compute target dependency graph
+Building targets in dependency order
+Target dependency graph (3 targets)
+0%: Gather provisioning inputs
+0%: Create build description
+0%: Discovering version info for swiftc
+0%: Discovering version info for clang
+0%: Discovering version info for ld
+Build description signature: 39d3c9d05aa7ccef23775212476d24b0
+
+Build description path: /Users/runner/work/goonj/goonj/mac/.build/apple/Intermediates.noindex/XCBuildData/39d3c9d05aa7ccef23775212476d24b0.xcbuilddata
+
+0%: Create build directory $(TARGET_BUILD_DIR)
+0%: Create build directory $(OBJROOT)
+0%: Build stat cache for /Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk
+0%: Create build directory $(TARGET_BUILD_DIR)/Release
+0%: Create build directory $(OBJROOT)/EagerLinkingTBDs/Release
+0%: Create build directory $(TARGET_BUILD_DIR)/Release/PackageFrameworks
+0%: Write Goonj_const_extract_protocols.json (x86_64)
+0%: Write Goonj.SwiftFileList (x86_64)
+0%: Write Goonj.LinkFileList (x86_64)
+0%: Write Goonj-OutputFileMap.json (x86_64)
+0%: Write Goonj_const_extract_protocols.json (arm64)
+0%: Write Goonj.SwiftFileList (arm64)
+0%: Write Goonj.LinkFileList (arm64)
+0%: Write Goonj-OutputFileMap.json (arm64)
+0%: Write Goonj.DependencyStaticMetadataFileList
+0%: Write Goonj.DependencyMetadataFileList
+0%: Write GoonjCore_Module_const_extract_protocols.json (x86_64)
+0%: Write GoonjCore_Module.SwiftFileList (x86_64)
+0%: Write GoonjCore_Module.SwiftConstValuesFileList
+0%: Write GoonjCore_Module.LinkFileList (x86_64)
+0%: Write GoonjCore_Module-OutputFileMap.json (x86_64)
+0%: Write GoonjCore_Module_const_extract_protocols.json (arm64)
+0%: Write GoonjCore_Module.SwiftFileList (arm64)
+0%: Write GoonjCore_Module.SwiftConstValuesFileList
+0%: Write GoonjCore_Module.LinkFileList (arm64)
+0%: Write GoonjCore_Module-OutputFileMap.json (arm64)
+0%: Write GoonjCore_Module.DependencyStaticMetadataFileList
+0%: Write GoonjCore_Module.DependencyMetadataFileList
+0%: Write GoonjCore.modulemap
+0%: Copy GoonjCore.modulemap
+46%: Planning Swift module GoonjCore (arm64)
+46%: Planning Swift module GoonjCore (x86_64)
+47%: Compile GoonjCore_Module (x86_64)
+47%: Compiling JitterBuffer.swift, Protocol.swift, SessionRules.swift
+47%: Compiling JitterBuffer.swift, Protocol.swift, SessionRules.swift
+47%: Compile GoonjCore_Module (arm64)
+47%: Compile 3 Swift source files (arm64)
+47%: Compile 3 Swift source files (x86_64)
+51%: Discovering Swift tasks after 'Compiling JitterBuffer.swift, Protocol.swift, SessionRules.swift'
+51%: Unblock downstream dependents of GoonjCore_Module (arm64)
+51%: Copy GoonjCore.swiftdoc (arm64)
+51%: Copy GoonjCore.swiftmodule (arm64)
+51%: Copy GoonjCore.abi.json (arm64)
+51%: Copy GoonjCore.swiftsourceinfo (arm64)
+59%: Discovering Swift tasks after 'Compiling JitterBuffer.swift, Protocol.swift, SessionRules.swift'
+59%: Unblock downstream dependents of GoonjCore_Module (x86_64)
+59%: Merge Objective-C generated interface headers
+59%: Copy GoonjCore.swiftmodule (x86_64)
+59%: Copy GoonjCore.swiftdoc (x86_64)
+59%: Copy GoonjCore.abi.json (x86_64)
+59%: Copy GoonjCore.swiftsourceinfo (x86_64)
+59%: Link GoonjCore_Module.o (x86_64)
+59%: Link GoonjCore_Module.o (arm64)
+59%: Planning Swift module Goonj (arm64)
+59%: Planning Swift module Goonj (x86_64)
+59%: Compiling AppModel.swift, AudioPlayer.swift, GoonjApp.swift, MenuView.swift, NetworkInfo.swift, PairingStore.swift, Receiver.swift
+59%: Compiling AppModel.swift, AudioPlayer.swift, GoonjApp.swift, MenuView.swift, NetworkInfo.swift, PairingStore.swift, Receiver.swift
+59%: Compile Goonj (x86_64)
+59%: Create universal binary GoonjCore_Module.o
+59%: Compile Goonj (arm64)
+59%: Extract app intents metadata
+59%: Compile 7 Swift source files (arm64)
+59%: Compile 7 Swift source files (x86_64)
+2026-12-18 10:51:00.233 appintentsmetadataprocessor[1808:9085] Starting appintentsmetadataprocessor export
+2026-12-18 10:51:00.301 appintentsmetadataprocessor[1808:9085] Extracted no relevant App Intents symbols, skipping writing output
+
+77%: Register execution policy exception for GoonjCore_Module.o
+79%: Discovering Swift tasks after 'Compiling AppModel.swift, AudioPlayer.swift, GoonjApp.swift, MenuView.swift, NetworkInfo.swift, PairingStore.swift, Receiver.swift'
+79%: Unblock downstream dependents of Goonj (arm64)
+79%: Link Goonj (arm64)
+79%: Copy Goonj.swiftmodule (arm64)
+79%: Copy Goonj.swiftdoc (arm64)
+79%: Copy Goonj.abi.json (arm64)
+79%: Copy Goonj.swiftsourceinfo (arm64)
+87%: Discovering Swift tasks after 'Compiling AppModel.swift, AudioPlayer.swift, GoonjApp.swift, MenuView.swift, NetworkInfo.swift, PairingStore.swift, Receiver.swift'
+87%: Unblock downstream dependents of Goonj (x86_64)
+87%: Copy Goonj.swiftmodule (x86_64)
+87%: Copy Goonj.swiftdoc (x86_64)
+87%: Link Goonj (x86_64)
+87%: Copy Goonj.abi.json (x86_64)
+87%: Copy Goonj.swiftsourceinfo (x86_64)
+95%: Create universal binary Goonj
+95%: Generate Goonj.dSYM for Goonj
+98%: Register execution policy exception for Goonj
+100%: Build succeeded
+Build complete!
+==> Assembling dist/Goonj.app
+==> Architectures
+x86_64 arm64
+==> Signing (ad-hoc, so it runs on Apple Silicon too)
+dist/Goonj.app: replacing existing signature
+dist/Goonj.app: valid on disk
+dist/Goonj.app: satisfies its Designated Requirement
+==> Zipping
+App size: 1092 KB, download size: 736 KB
