@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.goonj.ProtocolTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-18T10:50:53" hostname="runnervmee2he" time="0.037">
+  <properties/>
+  <testcase name="byeMatchesTheGoldenBytes" classname="app.goonj.ProtocolTest" time="0.018"/>
+  <testcase name="helloMatchesTheGoldenBytes" classname="app.goonj.ProtocolTest" time="0.0"/>
+  <testcase name="firstAudioPacketHasNoBackup" classname="app.goonj.ProtocolTest" time="0.0"/>
+  <testcase name="fullAudioPacketStaysUnderOneWifiFrame" classname="app.goonj.ProtocolTest" time="0.0"/>
+  <testcase name="pongMatchesTheGoldenBytes" classname="app.goonj.ProtocolTest" time="0.0"/>
+  <testcase name="parsesWhatTheMacSends" classname="app.goonj.ProtocolTest" time="0.001"/>
+  <testcase name="parsesFromALargerReceiveBuffer" classname="app.goonj.ProtocolTest" time="0.012"/>
+  <testcase name="audioMatchesTheGoldenBytes" classname="app.goonj.ProtocolTest" time="0.0"/>
+  <testcase name="namesAreCutWithoutSplittingCharacters" classname="app.goonj.ProtocolTest" time="0.0"/>
+  <testcase name="rejectsJunk" classname="app.goonj.ProtocolTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
