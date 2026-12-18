@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Keeps Wi-Fi out of power saving and the CPU awake while streaming. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets the app ask once to be left out of battery saving, which pauses it with the screen off. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Android treats capturing other apps' sound as recording audio. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Streaming runs in a foreground service with a notification and a Stop button. -->

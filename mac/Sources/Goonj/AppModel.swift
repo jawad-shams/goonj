@@ -10,6 +10,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var delayMs: Int?
     @Published private(set) var lossPercent = 0.0
     @Published private(set) var gaps = 0
+    /// Times the phone lost touch for a moment and picked the same stream up again.
+    @Published private(set) var resumes = 0
     @Published private(set) var pairingCode: String
     @Published private(set) var addresses: [String] = []
     @Published private(set) var port: UInt16?
@@ -26,6 +28,10 @@ final class AppModel: ObservableObject {
     private let receiver: Receiver
     private let player: AudioPlayer
     private var timer: Timer?
+    /// Keeps macOS from napping the app (which delays its replies to the phone) at all times,
+    /// and from sleeping the Mac while sound is streaming.
+    private var awakeActivity: NSObjectProtocol?
+    private var streamingActivity: NSObjectProtocol?
 
     init() {
         let name = Host.current().localizedName ?? "this Mac"
@@ -38,6 +44,10 @@ final class AppModel: ObservableObject {
         self.pairingCode = store.code
         self.pairedPhones = store.trustedCount
         self.addresses = NetworkInfo.ipv4Addresses()
+
+        awakeActivity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiatedAllowingIdleSystemSleep],
+            reason: "Answering the phone quickly")
 
         receiver.onEvent = { [weak self] event in self?.handle(event) }
         receiver.start()
@@ -59,15 +69,33 @@ final class AppModel: ObservableObject {
             phoneName = phone
             statusLine = "Streaming"
             delayMs = nil
+            resumes = 0
             pairedPhones = store.trustedCount
             player.start(sampleRate: sampleRate)
+            beginStreamingActivity()
+        case .sessionResumed(let count):
+            resumes = count
+            if !player.isRunning { player.start(sampleRate: player.sampleRate > 0 ? player.sampleRate : 48_000) }
         case .sessionEnded(let reason):
             streaming = false
             phoneName = nil
             delayMs = nil
             statusLine = reason
             player.stop()
+            endStreamingActivity()
         }
+    }
+
+    private func beginStreamingActivity() {
+        guard streamingActivity == nil else { return }
+        streamingActivity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled, .latencyCritical],
+            reason: "Playing your phone's sound")
+    }
+
+    private func endStreamingActivity() {
+        if let streamingActivity { ProcessInfo.processInfo.endActivity(streamingActivity) }
+        streamingActivity = nil
     }
 
     private func refresh() {
@@ -81,6 +109,7 @@ final class AppModel: ObservableObject {
                 self.delayMs = nil
             }
             self.lossPercent = s.lossPercent
+            self.resumes = s.resumes
             self.gaps = b.underruns + b.concealedFrames / 120
         }
     }

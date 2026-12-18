@@ -36,6 +36,12 @@ object Prefs {
             .apply()
     }
 
+    fun askedBattery(c: Context) = prefs(c).getBoolean("asked_battery", false)
+
+    fun setAskedBattery(c: Context) {
+        prefs(c).edit().putBoolean("asked_battery", true).apply()
+    }
+
     /** "TECNO KG8" rather than "TECNO TECNO KG8". */
     fun phoneName(): String {
         val maker = Build.MANUFACTURER ?: ""

@@ -49,6 +49,11 @@ The Mac answers:
 A HELLO without the probe flag starts a new session. It replaces any session
 already running. If another phone was streaming, that phone gets a BYE.
 
+The one exception is a HELLO from the phone that already owns the running session,
+at the same sample rate. It **resumes** that session: the Mac answers with the same
+session id and keeps what it has buffered, so a phone that briefly lost the Mac's
+pings never cuts the sound.
+
 ## WELCOME (9 bytes + name)
 
 | Offset | Size | Field                                       |
@@ -92,9 +97,17 @@ arrive in, and tell a lost slice from a late one.
 | 8      | 8    | Mac clock in nanoseconds, echoed back    |
 
 The Mac sends a PING every 0.5 s while a session runs, and the phone echoes it
-as a PONG. The Mac gets the round-trip time from it. If the phone hears no PING
-for 3 s, it sends a HELLO every 2 s until the Mac answers. This covers a Mac
-app restart or a Wi-Fi drop.
+as a PONG. The Mac gets the round-trip time from it.
+
+- **Mac:** ends a session only after hearing nothing at all from the phone (no
+  audio and no PONG) for 15 s. Audio alone is no sign of life, because some
+  phones send nothing while no app is playing.
+- **Phone:** if it hears no PING for 4 s, it sends a HELLO every 2 s until the Mac
+  answers. The Mac resumes the same session, or starts a new one if the Mac app
+  was restarted. After 8 s without a PING, the phone also looks for the Mac on
+  Bonjour again, and follows it if the Mac's address or port changed.
+- **Mac listener:** if the Mac's network changes, it listens again on the same
+  port, because the phone keeps sending there.
 
 ## BYE (8 bytes)
 

@@ -50,6 +50,11 @@ struct MenuView: View {
             Text("Wi-Fi + buffer + Mac output. Lost packets \(String(format: "%.1f", model.lossPercent)) % · gaps heard \(model.gaps)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if model.resumes > 0 {
+                Text("Wi-Fi dropped \(model.resumes) time\(model.resumes == 1 ? "" : "s"); the stream carried on.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
 
             HStack(spacing: 8) {
                 Button {

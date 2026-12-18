@@ -27,6 +27,7 @@ import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 
 /**
@@ -59,6 +60,10 @@ class StreamService : Service() {
     @Volatile private var session = 0
     @Volatile private var lastPingAt = 0L
     @Volatile private var macName = "your Mac"
+    /** Where the Mac is listening. Changes if the Mac turns up at a new address. */
+    @Volatile private var target: InetSocketAddress? = null
+    @Volatile private var finder: MacFinder? = null
+    @Volatile private var reconnects = 0
     private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -204,6 +209,7 @@ class StreamService : Service() {
                 fail("Couldn't find $macName at $host.")
                 return
             }
+            target = InetSocketAddress(address, port)
             val udp = DatagramSocket()
             sock = udp
             socket = udp
@@ -236,18 +242,19 @@ class StreamService : Service() {
             if (answer.macName.isNotBlank()) macName = answer.macName
             lastPingAt = SystemClock.elapsedRealtime()
             acquireLocks()
-            listenerThread = Thread({ listen(udp, address, port, rate) }, "goonj-listen").also { it.start() }
+            listenerThread = Thread({ listen(udp, rate) }, "goonj-listen").also { it.start() }
 
             recorder.startRecording()
             StreamState.update(true, "Streaming to $macName")
             showNotification("Streaming to $macName")
-            sendLoop(recorder, udp, address, port)
+            sendLoop(recorder, udp)
         } catch (e: Exception) {
             if (running) fail("Streaming stopped: ${e.message ?: e.javaClass.simpleName}")
         } finally {
             try {
                 val s = session
-                if (s != 0) sock?.send(DatagramPacket(Protocol.bye(s), 8, InetAddress.getByName(host), port))
+                val to = target
+                if (s != 0 && to != null) sock?.send(DatagramPacket(Protocol.bye(s), 8, to))
             } catch (e: Exception) {
             }
             try { rec?.stop() } catch (e: Exception) {}
@@ -257,12 +264,13 @@ class StreamService : Service() {
         }
     }
 
-    private fun sendLoop(rec: AudioRecord, sock: DatagramSocket, address: InetAddress, port: Int) {
+    private fun sendLoop(rec: AudioRecord, sock: DatagramSocket) {
         var cur = ByteArray(Protocol.SLICE_BYTES)
         var prev = ByteArray(Protocol.SLICE_BYTES)
         var havePrev = false
         val out = ByteArray(Protocol.MAX_PACKET)
-        val packet = DatagramPacket(out, out.size, address, port)
+        var sentTo: InetSocketAddress = target ?: return
+        val packet = DatagramPacket(out, out.size, sentTo)
         var pos = 0L
         var seq = 0
         while (running) {
@@ -273,6 +281,12 @@ class StreamService : Service() {
                 filled += n
             }
             if (!running) break
+            val to = target
+            if (to != null && to !== sentTo) {
+                // The Mac moved (new Wi-Fi address or port): follow it.
+                packet.socketAddress = to
+                sentTo = to
+            }
             val length = Protocol.writeAudio(
                 out, session, seq, pos, cur, Protocol.SLICE_FRAMES,
                 if (havePrev) prev else null, Protocol.SLICE_FRAMES
@@ -292,8 +306,24 @@ class StreamService : Service() {
         }
     }
 
-    /** Answers the Mac's pings, notices when it goes quiet, and reconnects. */
-    private fun listen(sock: DatagramSocket, address: InetAddress, port: Int, rate: Int) {
+    private fun sendTo(sock: DatagramSocket, bytes: ByteArray) {
+        val to = target ?: return
+        try {
+            sock.send(DatagramPacket(bytes, bytes.size, to))
+        } catch (e: IOException) {
+        }
+    }
+
+    private fun streamingText(): String =
+        if (reconnects == 0) "Streaming to $macName"
+        else "Streaming to $macName · Wi-Fi dropped $reconnects×, picked up again"
+
+    /**
+     * Answers the Mac's pings and keeps the stream alive. If the Mac goes quiet, says hello
+     * again every 2 s (the Mac resumes the same stream), and after 8 s looks for the Mac on the
+     * Wi-Fi again in case its address changed.
+     */
+    private fun listen(sock: DatagramSocket, rate: Int) {
         val buf = ByteArray(2048)
         var lastHelloAt = 0L
         var waiting = false
@@ -309,8 +339,7 @@ class StreamService : Service() {
                     is Protocol.Message.Ping -> {
                         if (m.session == session) {
                             lastPingAt = SystemClock.elapsedRealtime()
-                            val pong = Protocol.pong(m.session, m.time)
-                            sock.send(DatagramPacket(pong, pong.size, address, port))
+                            sendTo(sock, Protocol.pong(m.session, m.time))
                         }
                     }
                     is Protocol.Message.Welcome -> {
@@ -338,25 +367,49 @@ class StreamService : Service() {
             }
 
             val now = SystemClock.elapsedRealtime()
-            val quiet = now - lastPingAt > 3000
+            val quietFor = now - lastPingAt
+            val quiet = quietFor > 4000
             if (quiet && !waiting) {
                 waiting = true
                 StreamState.note("Waiting for $macName…")
                 showNotification("Waiting for $macName…")
             } else if (!quiet && waiting) {
                 waiting = false
-                StreamState.note("Streaming to $macName")
-                showNotification("Streaming to $macName")
+                reconnects++
+                StreamState.note(streamingText())
+                showNotification(streamingText())
             }
             if (quiet && now - lastHelloAt > 2000) {
                 lastHelloAt = now
+                sendTo(sock, Protocol.hello(Prefs.deviceId(this), Protocol.NO_CODE, false, rate, Protocol.CHANNELS, Prefs.phoneName()))
+            }
+            if (quietFor > 8000) startFinder() else if (!quiet) stopFinder()
+        }
+        stopFinder()
+    }
+
+    /** Looks for the Mac on the Wi-Fi again; if it shows up at a new address, streams there. */
+    private fun startFinder() {
+        if (finder != null) return
+        val f = MacFinder(this) { macs ->
+            val ipv4 = macs.filter { !it.host.contains(':') }
+            val match = ipv4.firstOrNull { it.name == macName } ?: ipv4.singleOrNull()
+            val now = target
+            if (match != null && (now == null || now.port != match.port || now.address?.hostAddress != match.host)) {
                 try {
-                    val hello = Protocol.hello(Prefs.deviceId(this), Protocol.NO_CODE, false, rate, Protocol.CHANNELS, Prefs.phoneName())
-                    sock.send(DatagramPacket(hello, hello.size, address, port))
-                } catch (e: IOException) {
+                    target = InetSocketAddress(match.host, match.port)
+                    Prefs.saveMac(this, match)
+                } catch (e: Exception) {
                 }
             }
         }
+        finder = f
+        f.start()
+    }
+
+    private fun stopFinder() {
+        finder?.stop()
+        finder = null
     }
 
     @Suppress("DEPRECATION")
@@ -399,6 +452,7 @@ class StreamService : Service() {
         worker?.join(700)
         listenerThread?.join(700)
         socket?.close()
+        stopFinder()
         projection?.stop()
         projection = null
         releaseLocks()

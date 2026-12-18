@@ -9,6 +9,7 @@ final class Receiver {
         case listening(port: UInt16)
         case listenerFailed(String)
         case sessionStarted(phone: String, sampleRate: Double)
+        case sessionResumed(count: Int)
         case sessionEnded(reason: String)
     }
 
@@ -17,6 +18,7 @@ final class Receiver {
         var phoneName: String?
         var rttMs: Double?
         var lossPercent = 0.0
+        var resumes = 0
         var buffer: JitterBuffer.Stats?
     }
 
@@ -36,8 +38,13 @@ final class Receiver {
     private var activeDevice: Data?
     private var session: UInt32 = 0
     private var phoneName: String?
-    private var lastAudioAt: UInt64 = 0
+    /// Last time anything came from the phone in this session: audio, a PONG or a HELLO.
+    private var lastHeardFromPhone: UInt64 = 0
+    private var resumes = 0
     private var rtt: Double?
+    /// The port the listener got. After a network change it restarts on the same port,
+    /// because the phone keeps sending there.
+    private var boundPort: UInt16?
 
     // Packet loss over the last few seconds, from sequence numbers.
     private var windowFirstSeq: UInt32?
@@ -85,14 +92,23 @@ final class Receiver {
                 guard let self else { return }
                 switch state {
                 case .ready:
-                    self.emit(.listening(port: newListener?.port?.rawValue ?? 0))
+                    let ready = newListener?.port?.rawValue ?? 0
+                    if ready != 0 { self.boundPort = ready }
+                    self.emit(.listening(port: ready))
                 case .failed(let error):
                     newListener?.cancel()
-                    if port != nil {
-                        // Port 47390 is taken: take any free port; Bonjour tells the phone which.
+                    if self.listener === newListener { self.listener = nil }
+                    var portTaken = false
+                    if case .posix(let code) = error, code == .EADDRINUSE { portTaken = true }
+                    if portTaken && self.boundPort == nil && port != nil {
+                        // Port 47390 belongs to another app: take any free port; Bonjour tells the phone which.
                         self.queue.asyncAfter(deadline: .now() + 0.3) { self.startListener(port: nil) }
                     } else {
-                        self.emit(.listenerFailed(error.localizedDescription))
+                        // Usually the Mac's Wi-Fi reconnected. Listen again on the same port.
+                        self.emit(.listenerFailed("Network changed. Reconnecting…"))
+                        self.queue.asyncAfter(deadline: .now() + 1) {
+                            if self.listener == nil { self.startListener(port: self.boundPort ?? port) }
+                        }
                     }
                 case .waiting(let error):
                     self.emit(.listenerFailed("Waiting for the network: \(error.localizedDescription)"))
@@ -103,10 +119,13 @@ final class Receiver {
             listener = newListener
             newListener.start(queue: queue)
         } catch {
-            if port != nil {
+            if port != nil && boundPort == nil {
                 startListener(port: nil)
             } else {
                 emit(.listenerFailed(error.localizedDescription))
+                queue.asyncAfter(deadline: .now() + 2) {
+                    if self.listener == nil { self.startListener(port: self.boundPort ?? port) }
+                }
             }
         }
     }
@@ -164,6 +183,8 @@ final class Receiver {
             handleAudio(header, data: data, from: connection)
         case .pong(let s, let time):
             guard s == session, session != 0 else { return }
+            lastHeardFromPhone = Receiver.now
+            if active !== connection { active = connection }
             let sample = Double(Receiver.now &- time) / 1_000_000
             rtt = rtt.map { $0 * 0.8 + sample * 0.2 } ?? sample
         case .bye(let s):
@@ -194,6 +215,17 @@ final class Receiver {
             return
         }
 
+        // The phone streaming now lost our pings for a moment and said hello again:
+        // carry on with the same session and keep what is buffered, so nothing is cut.
+        if SessionRules.helloResumes(hello, activeDevice: activeDevice, session: session, sampleRate: buffer.sampleRate) {
+            active = connection
+            lastHeardFromPhone = Receiver.now
+            resumes += 1
+            send(.welcome(session: session, name: macName), to: connection)
+            emit(.sessionResumed(count: resumes))
+            return
+        }
+
         // A new session replaces whatever was playing. Another phone gets a BYE.
         if let old = active, old !== connection, activeDevice != hello.deviceId, session != 0 {
             send(.bye(session: session), to: old)
@@ -202,7 +234,8 @@ final class Receiver {
         active = connection
         activeDevice = hello.deviceId
         phoneName = hello.name.isEmpty ? "Your phone" : hello.name
-        lastAudioAt = Receiver.now
+        lastHeardFromPhone = Receiver.now
+        resumes = 0
         rtt = nil
         resetLossWindow()
         lossPercent = 0
@@ -217,7 +250,7 @@ final class Receiver {
             // Same session from a new address: the phone changed networks. Follow it.
             active = connection
         }
-        lastAudioAt = Receiver.now
+        lastHeardFromPhone = Receiver.now
         countForLoss(header.seq)
 
         let pos = Int64(truncatingIfNeeded: header.pos)
@@ -280,8 +313,8 @@ final class Receiver {
         let now = Receiver.now
         if let active, session != 0 {
             send(.ping(session: session, time: now), to: active)
-            if now &- lastAudioAt > 6_000_000_000 {
-                endSession(reason: "Lost your phone. Check that it's on the same Wi-Fi.", tellPhone: false)
+            if SessionRules.phoneIsGone(lastHeard: lastHeardFromPhone, now: now) {
+                endSession(reason: "Lost your phone for 15 seconds. Check that it's on the same Wi-Fi.", tellPhone: false)
             }
         }
         for (id, heard) in lastHeard where now &- heard > 30_000_000_000 {
@@ -308,6 +341,7 @@ final class Receiver {
             s.phoneName = self.phoneName
             s.rttMs = self.rtt
             s.lossPercent = self.lossPercent
+            s.resumes = self.resumes
             s.buffer = self.session != 0 ? self.buffer.stats() : nil
             DispatchQueue.main.async { completion(s) }
         }

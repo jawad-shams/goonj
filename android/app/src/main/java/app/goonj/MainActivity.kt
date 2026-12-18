@@ -1,6 +1,7 @@
 package app.goonj
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -10,10 +11,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
@@ -31,6 +35,7 @@ class MainActivity : Activity() {
     private companion object {
         const val REQ_PERMISSIONS = 1
         const val REQ_CAPTURE = 2
+        const val REQ_BATTERY = 3
         val BG = Color.parseColor("#0E1116")
         val CARD = Color.parseColor("#171B22")
         val CARD_EDGE = Color.parseColor("#242A33")
@@ -48,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var emptyText: TextView
     private lateinit var statusText: TextView
     private lateinit var startButton: TextView
+    private lateinit var batteryLink: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +119,12 @@ class MainActivity : Activity() {
             setPadding(0, dp(16), 0, dp(16))
             setOnClickListener { askAddress() }
         })
+
+        batteryLink = label("Sound cuts out with the screen off? Let Goonj run in the background", 14f, ACCENT).apply {
+            setPadding(0, 0, 0, dp(8))
+            setOnClickListener { openBatterySettings(null) }
+        }
+        root.addView(batteryLink)
 
         root.addView(View(this), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
@@ -183,7 +195,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun runsInBackground(): Boolean =
+        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
     private fun renderState() {
+        batteryLink.visibility = if (runsInBackground()) View.GONE else View.VISIBLE
         statusText.text = StreamState.text
         startButton.text = if (StreamState.running) "Stop" else "Start"
         startButton.background = rounded(if (StreamState.running) STOP else ACCENT, 32)
@@ -214,7 +230,7 @@ class MainActivity : Activity() {
         ) {
             needed += Manifest.permission.POST_NOTIFICATIONS
         }
-        if (needed.isEmpty()) pair(null) else requestPermissions(needed.toTypedArray(), REQ_PERMISSIONS)
+        if (needed.isEmpty()) continueStart() else requestPermissions(needed.toTypedArray(), REQ_PERMISSIONS)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -224,7 +240,40 @@ class MainActivity : Activity() {
             showStatus("Goonj needs the audio permission to share your phone's sound.")
             return
         }
+        continueStart()
+    }
+
+    /**
+     * The first time, asks to let Goonj run in the background: with the screen off, battery
+     * saving can pause the app and cut the sound.
+     */
+    private fun continueStart() {
+        if (!runsInBackground() && !Prefs.askedBattery(this)) {
+            Prefs.setAskedBattery(this)
+            AlertDialog.Builder(this)
+                .setTitle("Keep the sound going")
+                .setMessage("To save battery, your phone may pause Goonj while the screen is off, and the sound cuts out. Let Goonj run in the background?")
+                .setPositiveButton("Allow") { _, _ -> openBatterySettings(REQ_BATTERY) }
+                .setNegativeButton("Not now") { _, _ -> pair(null) }
+                .setCancelable(false)
+                .show()
+            return
+        }
         pair(null)
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun openBatterySettings(requestCode: Int?) {
+        val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+        try {
+            if (requestCode != null) startActivityForResult(ask, requestCode) else startActivity(ask)
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (e2: Exception) {
+            }
+            if (requestCode != null) pair(null)
+        }
     }
 
     /** Checks the pairing with the Mac (asking for the code if needed) before Android's prompt. */
@@ -306,6 +355,11 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_BATTERY) {
+            renderState()
+            pair(null)
+            return
+        }
         if (requestCode != REQ_CAPTURE) return
         val mac = selected
         if (resultCode != RESULT_OK || data == null || mac == null) {

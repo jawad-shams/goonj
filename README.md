@@ -38,6 +38,16 @@ Every push to `main` builds both apps. Download them from **Releases → latest*
 - Put both devices on the same router, on 5 GHz if you can.
 - No router? Turn on the phone's hotspot and join it from the Mac.
 
+## If the sound cuts out
+
+- **On the phone, let Goonj run in the background.** It asks the first time you tap Start, and
+  shows a link until you allow it. With the screen off, battery saving can otherwise pause it.
+  On Tecno (HiOS), also lock Goonj in the recent-apps screen, and allow it in Phone Master's
+  auto-start or background settings if your phone has them.
+- **Short Wi-Fi drops are picked up again by themselves.** The Mac's popover and the phone's
+  notification count them, so you can tell a Wi-Fi problem from an app problem.
+- The Mac ends the stream only after 15 s without hearing from the phone.
+
 ## Good to know
 
 - The phone keeps playing the sound too. Turning its volume down may not affect the Mac: we
